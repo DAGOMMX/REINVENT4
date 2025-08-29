@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - actions
+
+jobs:
+  build:
+    runs-on: [enterprise-docker]
+    # Container variables
+    env:
+      DOCKER_REPO: msr-aws.abbvienet.com/ir-aid-rai/reinvent
+      REGISTRY: msr-aws.abbvienet.com
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Clean up Docker resources
+      run: |
+        docker system prune -af --volumes 
+
+    - name: Log in to Docker registry
+      uses: docker/login-action@v1
+      with:
+        username: ${{ secrets.DTR_USERNAME }}
+        password: ${{ secrets.DTR_PASSWORD }}
+        registry: ${{ env.REGISTRY }}
+
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v2
+      with:
+        context: .
+        push: true
+        tags: |
+          ${{ env.DOCKER_REPO }}:${{ github.sha }}
+          ${{ env.DOCKER_REPO }}:latest
+      env:
+        DOCKER_BUILDKIT: 1
+        BUILDKIT_PROGRESS: plain
